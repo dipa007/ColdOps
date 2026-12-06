@@ -1,0 +1,26 @@
+.env
+/aws
+/data
+*.csv
+.venv
+
+
+# Security & Credentials (CRITICAL)
+*.pem
+.env
+aws/
+
+# Datasets (Large files & sensitive MIMIC data)
+data/
+*.csv
+*.xlsx
+
+# Python & Virtual Environment
+.venv/
+__pycache__/
+*.py[cod]
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+
