@@ -1,6 +1,7 @@
 .env
 /aws
 /data
+/materials
 *.csv
 .venv
 

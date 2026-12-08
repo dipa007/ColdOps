@@ -1,0 +1,3 @@
+- Get API Keys from LLM and Pinecone
+- Create an .env.sample (sed 's/=.*/=/' .env > .env.sample)
+- Write the SOP ingestion logic 
