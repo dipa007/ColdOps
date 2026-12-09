@@ -91,4 +91,4 @@ graph_builder.add_edge(START, "reasoner")
 graph_builder.add_conditional_edges("reasoner",tools_condition)
 graph_builder.add_edge("tools", "reasoner")
 
-fde_agent = graph_builder.complie(checkpointer=MemorySaver())
+fde_agent = graph_builder.compile(checkpointer=MemorySaver())

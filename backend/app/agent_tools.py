@@ -7,7 +7,7 @@ from sqlalchemy import create_engine, text
 
 from langchain_core.tools import tool
 from langchain_openai import OpenAIEmbeddings
-from langchain_pinecone import PineconeVectorStore
+from pinecone import Pinecone
 
 
 # +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -39,13 +39,13 @@ else:
     )
     INDEX_NAME = "sop-index-local"
 
-vector_store = PineconeVectorStore(index_name=INDEX_NAME,embedding=embeddings)
-retriever = vector_store.as_retriever(search_kwargs={'k':"2"})
+pc = Pinecone(api_key=PINECONE_API_KEY)
+pinecone_index = pc.Index(INDEX_NAME)
 
 # Pooled SQL Server Engine
 db_host = os.getenv("SQL_SERVER_HOST", "localhost")
 db_port = os.getenv("SQL_SERVER_PORT", "1433")
-db_user = os.getenv("SQL_SERVER_HOST", "USR_FDE_RO")
+db_user = os.getenv("SQL_AGENT_USER", "USR_FDE_RO")
 db_password = os.getenv("SQL_AGENT_PASSWORD")
 
 _telemetry_conn_str = (
@@ -71,11 +71,25 @@ telemetry_engine = create_engine(
 @tool
 def query_telemetry_db(sql_query: str) -> str:
     """
-    Executes a SQL SELECT query against the FDE_VIEWS.VW_ACTIVE_FLEET view.
-    Columns available:
-    Timestamp, Latitude, Longitude, Current_Temperature_C, Cargo_Condition_Code,
-    Risk_Classification, Delay_Probability, Port_Congestion_Level, Route_Risk_Index.
-    Always write standard T-SQL queries.
+    
+    Executes a read-only T-SQL SELECT query against the FDE_VIEWS.VW_ACTIVE_FLEET view (max 10 rows returned).
+
+    Schema (exact column names, types, and value ranges):
+    - Timestamp (varchar): ISO-like string 'YYYY-MM-DD HH:MM:SS' (e.g., '2024-08-29 00:00:00')
+    - Latitude (float): GPS latitude
+    - Longitude (float): GPS longitude
+    - Current_Temperature_C (float): Cargo compartment temperature in Celsius
+    - Cargo_Condition_Code (float): Numeric degradation score from 0.0 (good) to 1.0 (critical). DO NOT compare to strings.
+    - Risk_Classification (varchar): Exact values are 'Low Risk', 'Moderate Risk', 'High Risk'
+    - Delay_Probability (float): Probability from 0.0 to 1.0
+    - Port_Congestion_Level (float): Score from 0.0 to 10.0
+    - Route_Risk_Index (float): Score from 0.0 to 10.0
+
+    Query Rules:
+    - Use standard T-SQL (use TOP N, never LIMIT).
+    - Order by Timestamp DESC to get the latest active readings.
+    - Prefer 1 concise query to fetch the latest anomalies rather than multiple exploratory queries.
+    
     """
     try:
         if not sql_query.strip().upper().startswith("SELECT"):
@@ -128,23 +142,31 @@ def fetch_corridor_conditions(lat: float, lon: float) -> str:
 
 
 @tool
-def search_compliance_sop(query: str)-> str:
+def search_compliance_sop(query: str) -> str:
     """
     Searches enterprise Standard Operating Procedures (SOPs) indexed in the Pinecone Vector DB.
     Use this to retrieve regulatory thresholds, cold-chain breach mitigations, and rerouting rules.
     """
-
     try:
-        matched_docs = retriever.invoke(query)
-        if not matched_docs:
+        query_vector = embeddings.embed_query(query)
+        res = pinecone_index.query(
+            vector=query_vector,
+            top_k=2,
+            include_metadata=True,
+        )
+        matches = res.get("matches", [])
+        if not matches:
             return "No matching compliance clauses found."
 
-        formatted_context = "\n\n".join(
-            [
-                f"[Source: {doc.metadata.get('source_file', 'SOP')} | Format: {doc.metadata.get('file_format', 'RAW')}]\n{doc.page_content}"
-                for doc in matched_docs
-            ]
-        )
+        chunks = []
+        for m in matches:
+            meta = m.get("metadata", {})
+            source = meta.get("source_file", "SOP")
+            fmt = meta.get("file_format", "RAW")
+            text_content = meta.get("text", "")
+            chunks.append(f"[Source: {source} | Format: {fmt}]\n{text_content}")
+
+        formatted_context = "\n\n".join(chunks)
         return f"--- COMPLIANCE SOP CONTEXT ---\n{formatted_context}\n------------------------------"
     except Exception as e:
         return f"Vector Store Retrieval Error: {str(e)}"
