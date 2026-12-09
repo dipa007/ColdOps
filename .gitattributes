@@ -1,0 +1,6 @@
+*.ts linguist-detectable=true
+*.tsx linguist-detectable=true
+*.ts linguist-vendored=false
+*.tsx linguist-vendored=false
+*.ts linguist-generated=false
+*.tsx linguist-generated=false
