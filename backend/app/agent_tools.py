@@ -151,7 +151,7 @@ def search_compliance_sop(query: str) -> str:
         query_vector = embeddings.embed_query(query)
         res = pinecone_index.query(
             vector=query_vector,
-            top_k=2,
+            top_k=4,
             include_metadata=True,
         )
         matches = res.get("matches", [])

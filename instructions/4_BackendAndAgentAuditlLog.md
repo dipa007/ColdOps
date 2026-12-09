@@ -23,4 +23,5 @@ GRANT INSERT ON FDE_VIEWS.AgentAuditLog TO USR_FDE_RO;
 GO
 
 ```
-
+- Wrote the full backend logic
+- tested in Swagger UI

@@ -116,6 +116,32 @@ def stream_chat(req: ChatRequest):
                     if node_name == "reasoner":
                         latest_msg = node_state["messages"][-1]
 
+                        # Record exact API call & token usage ONCE per reasoner step
+                        usage = getattr(latest_msg, "usage_metadata", None) or {}
+                        if not usage:
+                            resp_usage = (
+                                getattr(latest_msg, "response_metadata", None) or {}
+                            ).get("token_usage", {})
+                            usage = {
+                                "input_tokens": resp_usage.get("prompt_tokens", 0),
+                                "output_tokens": resp_usage.get("completion_tokens", 0),
+                                "total_tokens": resp_usage.get("total_tokens", 0),
+                            }
+
+                        in_tok = int(usage.get("input_tokens", 0) or 0)
+                        out_tok = int(usage.get("output_tokens", 0) or 0)
+                        tot_tok = int(usage.get("total_tokens", 0) or (in_tok + out_tok))
+
+                        write_audit_log(
+                            session_id=req.thread_id,
+                            node_name="llm_call",
+                            tool_name=AGENT_LLM_SETTING,
+                            content=f"LLM API Call | Input: {in_tok} | Output: {out_tok} | Total: {tot_tok}",
+                            input_tokens=in_tok,
+                            output_tokens=out_tok,
+                            total_tokens=tot_tok,
+                        )
+
                         if hasattr(latest_msg, "tool_calls") and latest_msg.tool_calls:
                             yield _sse_format("status", {"label": "Agent generated tool parameters..."})
                             for tool_call in latest_msg.tool_calls:

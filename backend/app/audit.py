@@ -31,20 +31,33 @@ def _build_engine(user: str, password: str):
 log_engine = _build_engine(db_user, db_password)
 
 
-def write_audit_log(session_id: str, node_name: str, tool_name: str, content: str) -> None:
+def write_audit_log(
+    session_id: str,
+    node_name: str,
+    tool_name: str,
+    content: str,
+    input_tokens: int | None = None,
+    output_tokens: int | None = None,
+    total_tokens: int | None = None,
+) -> None:
     """Silently writes agent execution traces to the SQL audit table."""
     try:
         with log_engine.connect() as conn:
             conn.execute(
                 text("""
-                    INSERT INTO FDE_VIEWS.AgentAuditLog (SessionID, NodeExecuted, ToolName, Content)
-                    VALUES (:session_id, :node_name, :tool_name, :content)
+                    INSERT INTO FDE_VIEWS.AgentAuditLog
+                        (SessionID, NodeExecuted, ToolName, Content, InputTokens, OutputTokens, TotalTokens)
+                    VALUES
+                        (:session_id, :node_name, :tool_name, :content, :input_tokens, :output_tokens, :total_tokens)
                 """),
                 {
                     "session_id": session_id,
                     "node_name": node_name,
                     "tool_name": tool_name,
                     "content": content,
+                    "input_tokens": input_tokens,
+                    "output_tokens": output_tokens,
+                    "total_tokens": total_tokens,
                 },
             )
             conn.commit()
@@ -58,8 +71,10 @@ def fetch_audit_logs(admin_user: str, admin_password: str, limit: int = 200) -> 
     try:
         with admin_engine.connect() as conn:
             result = conn.execute(
-                text(f"""
-                    SELECT TOP (:limit) LogID, Timestamp, SessionID, NodeExecuted, ToolName, Content
+                text("""
+                    SELECT TOP (:limit)
+                        LogID, Timestamp, SessionID, NodeExecuted, ToolName, Content,
+                        InputTokens, OutputTokens, TotalTokens
                     FROM FDE_VIEWS.AgentAuditLog
                     ORDER BY Timestamp DESC
                 """),
