@@ -24,3 +24,6 @@ GO
 ```
 - Write backend logic to count tokens used and LLM calls
 - Frontend Cleanup
+
+- E:\ColdOps\backend>uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+- E:\ColdOps\frontend> npm run dev
