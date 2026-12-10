@@ -255,4 +255,88 @@ EC2_SSH_KEY — the full contents of your .pem private key file (including -----
 - Add .github/workflows/deploy.yml in Your Local Repo . Create .github/workflows/deploy.yml:
 
 ```
+name: Deploy ColdOps to EC2
 
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Detect changed components
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            CHANGED=$(git diff --name-only HEAD~1 HEAD || echo "backend frontend")
+            echo "$CHANGED" | grep -qE "^(backend/|pyproject\.toml|uv\.lock|requirements\.txt)" && echo "backend=true" >> "$GITHUB_OUTPUT" || echo "backend=false" >> "$GITHUB_OUTPUT"
+            echo "$CHANGED" | grep -qE "^frontend/" && echo "frontend=true" >> "$GITHUB_OUTPUT" || echo "frontend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configure SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.EC2_SSH_KEY }}" > ~/.ssh/ec2_key
+          chmod 600 ~/.ssh/ec2_key
+          ssh-keyscan -H "${{ secrets.EC2_HOST }}" >> ~/.ssh/known_hosts
+
+      # 1. Build React on GitHub Runner & upload dist/ to Nginx (zero downtime)
+      - name: Setup Node.js
+        if: steps.changes.outputs.frontend == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: "frontend/package-lock.json"
+
+      - name: Build & Deploy Frontend
+        if: steps.changes.outputs.frontend == 'true'
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: ""
+        run: |
+          npm ci
+          npm run build
+          rsync -az --delete -e "ssh -i ~/.ssh/ec2_key" dist/ "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/var/www/coldops/"
+
+      # 2. Pull & restart FastAPI only when backend/dependencies changed
+      - name: Deploy Backend to EC2
+        if: steps.changes.outputs.backend == 'true'
+        run: |
+          ssh -i ~/.ssh/ec2_key "${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}" << 'EOF'
+            set -e
+            export PATH="$HOME/.local/bin:$PATH"
+            cd /home/ubuntu/ColdOps
+            git pull origin main
+            uv sync
+            sudo systemctl restart coldops-api
+            sleep 3
+            sudo systemctl is-active coldops-api
+          EOF
+```
+
+- Commit .github/workflows/deploy.yml and push to main.
+- Go to the Actions tab on GitHub and trigger Deploy ColdOps to EC2 once manually via Run workflow (workflow_dispatch) so both frontend and backend deploy on the initial run.
+- Open http://<EC2_PUBLIC_IP> in your browser and verify:
+
+```
+Green API Online dot in the sidebar.
+
+Run Quick-Start Prompt #1 and confirm tool traces stream live (proving Nginx SSE unbuffering works).
+
+Authenticate in Security & Audit Logs and verify the new query + llm_call token stats appear.
+```

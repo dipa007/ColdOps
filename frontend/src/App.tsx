@@ -5,9 +5,20 @@ import { DispatchConsole } from "./components/DispatchConsole";
 import { AuditLogsView } from "./components/AuditLogsView";
 import type { AppMode, BackendConfig, ChatMessage } from "./types";
 
+function generateId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 export default function App() {
   const [appMode, setAppMode] = useState<AppMode>("dispatch");
-  const [threadId, setThreadId] = useState<string>(() => crypto.randomUUID());
+  const [threadId, setThreadId] = useState<string>(() => generateId());
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
 
@@ -26,7 +37,7 @@ export default function App() {
   const handlePurgeSession = () => {
     abortRef.current?.abort();
     setMessages([]);
-    setThreadId(crypto.randomUUID());
+    setThreadId(generateId());
     setIsStreaming(false);
   };
 
@@ -36,12 +47,12 @@ export default function App() {
 
   const handleSendMessage = async (text: string) => {
     const userMsg: ChatMessage = {
-      id: crypto.randomUUID(),
+      id: generateId(),
       role: "user",
       content: text,
     };
 
-    const assistantId = crypto.randomUUID();
+    const assistantId = generateId();
     const assistantMsg: ChatMessage = {
       id: assistantId,
       role: "assistant",
