@@ -12,10 +12,9 @@
 
 ## Live Demo Video
 
-> **Replace the placeholder below with your recorded 5-minute demo video link (YouTube, Loom, or GitHub-hosted `.mp4`).**
 
-<!-- Option 1: Clickable YouTube / Loom Thumbnail -->
-[![Watch the ColdOps End-to-End Demo](./docs/images/demo-thumbnail.png)](https://your-demo-video-link-here.com)
+[![Watch the ColdOps End-to-End Demo](https://img.youtube.com/vi/seez2kh-wS0/maxresdefault.jpg)](https://youtu.be/seez2kh-wS0)
+
 
 <!-- Option 2: Direct GitHub MP4 Embed (uncomment if uploading a video directly to your repo or GitHub Issues)
 <video src="https://github.com/user-attachments/assets/YOUR-VIDEO-ID" controls width="100%"></video>
