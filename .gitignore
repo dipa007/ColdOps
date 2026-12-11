@@ -1,6 +1,5 @@
 .env
 /aws
-/data
 /materials
 *.csv
 .venv
@@ -12,9 +11,7 @@
 aws/
 
 # Datasets (Large files & sensitive MIMIC data)
-data/
-*.csv
-*.xlsx
+
 
 # Python & Virtual Environment
 .venv/
