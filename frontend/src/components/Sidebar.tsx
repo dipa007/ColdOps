@@ -30,7 +30,7 @@ export function Sidebar({
           </div>
           <div>
             <h1 className="text-base font-bold text-slate-100 leading-tight">
-              FDE Command Center
+              ColdOps Copilot
             </h1>
             <div className="flex items-center gap-1.5 mt-1 text-xs text-slate-400">
               <span

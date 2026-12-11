@@ -67,7 +67,7 @@ export function DispatchConsole({
           Cold-Chain Incident Control Dashboard
         </h2>
         <p className="text-xs text-slate-400 mt-0.5">
-          Production Data Engineering Pipeline • Real-Time Decision Optimization
+          SOP Compliant Logistics AI-Assistant • Real-Time Decision Optimization
           Platform
         </p>
       </header>

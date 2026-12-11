@@ -220,7 +220,7 @@ export function AuditLogsView() {
 
               <div className="rounded-xl border border-[#1E293B] bg-[#111622] p-4">
                 <p className="text-[11px] uppercase tracking-wider text-slate-400">
-                  Total Tokens Burnt
+                  Total Tokens 
                 </p>
                 <p className="text-2xl font-bold text-amber-400 mt-1">
                   {usageStats.totalTokens.toLocaleString()}
